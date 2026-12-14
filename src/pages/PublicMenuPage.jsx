@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Minus, Plus, Search, ShoppingBag, Store, X } from "lucide-react";
+import { MessageCircle, Minus, Plus, Search, ShoppingBag, Store, X } from "lucide-react";
 import { useParams } from "react-router-dom";
 import Notice from "../components/Notice.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
@@ -150,6 +150,9 @@ function PublicMenuPage() {
           <div className="public-business-title"><h1>{menu.business.name}</h1>
             {menu.business.address && <p>{menu.business.address}</p>}
             {menu.business.operating_hours?.text && <small>{menu.business.operating_hours.text}</small>}
+            <a className="public-whatsapp-link" href={`https://wa.me/${menu.business.whatsapp}`} rel="noopener noreferrer" target="_blank">
+              <MessageCircle size={14} /> WhatsApp usaha
+            </a>
           </div>
           <button className="public-cart-button" onClick={() => setCheckout(true)} type="button" aria-label={`Buka keranjang, ${cartCount} item`}>
             <ShoppingBag size={18} /><span>Keranjang</span>{cartCount > 0 && <b>{cartCount}</b>}
@@ -182,7 +185,9 @@ function PublicMenuPage() {
                 <div className="public-product-copy">
                   <h2>{product.name}</h2><p>{product.description}</p>
                   <div className="public-product-bottom"><strong>{money.format(product.price)}</strong>
-                    <button className="add-product-button" aria-label={`Tambah ${product.name} ke keranjang`} onClick={() => changeQuantity(product, 1)} type="button"><Plus size={18} /></button>
+                    {product.is_available
+                      ? <button className="add-product-button" aria-label={`Tambah ${product.name} ke keranjang`} onClick={() => changeQuantity(product, 1)} type="button"><Plus size={18} /></button>
+                      : <span className="availability-pill unavailable">Habis</span>}
                   </div>
                 </div>
               </article>

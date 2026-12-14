@@ -440,6 +440,8 @@ h1, h2, h3, p { margin-top: 0; }
 .bank-details > div { padding: 12px; border: 1px solid #edf1f4; border-radius: 8px; background: #fafcfd; }
 .bank-details dt { margin-bottom: 5px; color: #8998a5; font-size: 9px; }
 .bank-details dd { margin: 0; color: #324c61; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.bank-details .bank-account-number { color: #1d5e3b; font-size: 15px; letter-spacing: .04em; }
+.payment-proof-form { margin-top: 18px; }
 .payment-reminder { color: #788a98; font-size: 10px; line-height: 1.7; }
 .payment-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 19px; }
 .payment-form .input-label { width: 100%; margin: 0; }
@@ -505,6 +507,7 @@ h1, h2, h3, p { margin-top: 0; }
 .public-business-title h1 { margin: 0 0 5px; color: #20394c; font-family: Manrope, sans-serif; font-size: 18px; }
 .public-business-title p { margin: 0 0 4px; color: #758591; font-size: 10px; }
 .public-business-title small { color: #84938e; font-size: 9px; }
+.public-whatsapp-link { width: fit-content; display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; color: #287c53; font-size: 9px; font-weight: 700; }
 .public-cart-button { min-height: 39px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border: 1px solid #dce6e0; border-radius: 8px; background: white; color: #3d7054; cursor: pointer; font-size: 10px; font-weight: 700; }
 .public-cart-button b { min-width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: #e6f4eb; color: #31734e; font-size: 9px; }
 .public-menu-content { width: min(920px, calc(100% - 32px)); margin: 0 auto; padding-top: 22px; }

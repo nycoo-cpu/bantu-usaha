@@ -11,13 +11,14 @@ Source code mencakup antarmuka React, migrasi Supabase, kebijakan Row Level Secu
 **Status deployment yang telah diverifikasi (14 Desember 2026):**
 
 - Frontend tersedia di `https://bantu-usaha.aksha.workers.dev` dan merespons HTTP 200.
-- Source telah di-push ke repository GitHub `https://github.com/nycoo-cpu/bantu-usaha` pada branch `main`.
-- Proyek Supabase Free `fnfxkmiebfzpopfldrit` (Singapore, PostgreSQL 17) telah dibuat; migrasi awal dan empat Edge Functions telah di-deploy.
+- Repository GitHub `https://github.com/nycoo-cpu/bantu-usaha` terhubung ke Workers Builds pada branch `main`. Perubahan terbaru dalam folder kerja ini belum masuk ke GitHub karena Git CLI tidak tersedia.
+- Versi Worker `77dda1eb-a48d-41ba-8d73-fe070036a722` baru saja diterbitkan langsung dengan Wrangler dari source lokal. Push GitHub berikutnya dapat mengganti Worker dengan isi branch `main` yang saat ini lebih lama.
+- Proyek Supabase Free `fnfxkmiebfzpopfldrit` (Singapore, PostgreSQL 17) memiliki dua migrasi tercatat dan lima Edge Functions aktif.
 - Supabase Auth produksi memakai URL Worker tersebut dan pendaftaran publik dinonaktifkan. Secret Edge Function yang diperlukan sudah dikonfigurasi di Supabase.
 - SMTP belum dikonfigurasi. Untuk alur aktivasi manual yang dipilih, SMTP bukan prasyarat.
-- Workers Builds tersambung ke repo tersebut, branch `main`, dan Worker `bantu-usaha`. Build otomatis untuk commit `0da5432` berhasil dan versi `4b976757` berstatus 100% siap.
+- Cron langganan aktif di Supabase. Kunci WhatsApp admin belum diatur; jumlah profil Super Admin dan akun Auth `nicoandaroe@gmail.com` saat pemeriksaan adalah nol.
 
-**Belum siap menerima data atau pembayaran produksi.** Pengujian isolasi tenant pgTAP belum dijalankan (Docker tidak tersedia pada mesin saat setup), dan alur produksi lengkap untuk aktivasi Owner, upload, order, pembayaran, cron, serta reset password belum diverifikasi end-to-end. Akun Super Admin pertama juga harus dibuat melalui Supabase Dashboard. Jangan menyatakan sistem siap produksi sampai pemeriksaan ini lulus.
+**Belum siap menerima data atau pembayaran produksi.** Akun Super Admin pertama belum dibuat, sehingga nomor WhatsApp admin belum dapat dikonfigurasi atau Owner diundang. Pengujian isolasi tenant pgTAP dan pengujian end-to-end autentikasi/order/pembayaran belum lulus. Buat akun Auth dan profil Super Admin terlebih dahulu, lalu jalankan pengujian sebelum menerima data nyata.
 
 Jangan menerima pembayaran atau data pelanggan sungguhan sebelum menyelesaikan konfigurasi, menjalankan pengujian pada proyek milik Anda, dan memeriksa log serta kuota layanan.
 
@@ -25,10 +26,13 @@ Jangan menerima pembayaran atau data pelanggan sungguhan sebelum menyelesaikan k
 
 - `npm.cmd run build`: lulus.
 - `npm.cmd audit --audit-level=moderate`: 0 kerentanan.
+- `npm.cmd run test:payment-proof`: 2 pengujian validasi file lulus.
 - `node --check` untuk semua Edge Functions: lulus.
 - `npx.cmd supabase config validate`: konfigurasi valid.
-- Simulasi PostgreSQL PGlite sebelumnya lulus untuk 18 assertion pada versi test sebelum pembayaran WhatsApp ditambahkan. Suite saat ini berisi 24 assertion, termasuk histori, idempotensi, dan kegagalan transaksional pembayaran manual, tetapi belum dapat dijalankan setelah perubahan ini karena Docker/Supabase lokal tidak tersedia. Simulasi sebelumnya juga tidak menjalankan extension `pg_cron` atau runtime Supabase.
+- Build menghasilkan chunk utama sekitar 485 kB (di bawah ambang peringatan Vite 500 kB) setelah pemisahan route.
+- Suite `tenant_isolation.test.sql` berisi 32 assertion, tetapi belum dijalankan; Docker tidak tersedia pada mesin ini. Pemeriksaan lint database remote juga tertahan karena kredensial password koneksi PostgreSQL tidak tersedia.
 - Smoke test browser tanpa konfigurasi Supabase: landing page, login, halaman dashboard yang terkunci, dan menu publik tanpa konfigurasi menampilkan status yang sesuai; viewport mobile 360 px tidak mengalami scroll horizontal.
+- `git diff --check` belum dapat dijalankan karena Git CLI tidak tersedia pada mesin ini; pemeriksaan whitespace langsung pada berkas yang disentuh lulus.
 - `npm.cmd run test:tenant` belum dapat tersambung ke database Supabase lokal (`127.0.0.1:54322`, koneksi ditolak) karena Docker/Supabase lokal tidak berjalan pada mesin ini. Jalankan langkah pengujian pgTAP di bawah setelah Docker tersedia.
 
 ## Fitur yang tersedia dalam source code
@@ -38,11 +42,11 @@ Jangan menerima pembayaran atau data pelanggan sungguhan sebelum menyelesaikan k
 - Pengelolaan profil usaha, kategori, produk, gambar, pesanan, notifikasi, dan riwayat.
 - Menu publik `/menu/:slug`, pencarian, keranjang, dan checkout tanpa akun pelanggan.
 - Pembuatan pesanan di server dengan validasi status usaha, produk, jumlah, harga database, dan total; data pesanan tersimpan sebelum pelanggan membuka `wa.me`.
-- Owner menghubungi admin melalui WhatsApp; Super Admin mencatat pembayaran dan memperpanjang 30 hari hanya setelah pembayaran benar-benar dikonfirmasi.
+- Owner meminta langganan satu bulan melalui WhatsApp. Owner dan Super Admin membahas QR/instruksi pembayaran secara langsung; Super Admin mencatat perpanjangan 30 hari hanya setelah pembayaran benar-benar diterima. Klik WhatsApp hanya membuka draft pesan; Owner tetap harus menekan tombol Kirim.
 - Paket tunggal Bantu Usaha dengan harga awal Rp50.000, trial 7 × 24 jam, dan masa aktif 30 hari. Harga dapat diubah Super Admin pada pengaturan.
 - RLS per usaha, histori verifikasi pembayaran, pembatasan laju order, dan tugas terjadwal untuk notifikasi trial/expired.
 
-Pelanggan harus menekan tombol kirim sendiri pada WhatsApp. Aplikasi tidak mengirim pesan WhatsApp secara otomatis dan tidak menjamin pelanggan meneruskan pesanan. Untuk langganan, membuka atau mengirim pesan WhatsApp tidak mengaktifkan layanan; Super Admin harus mencatat konfirmasi pembayaran.
+Pelanggan harus menekan tombol kirim sendiri pada WhatsApp. Aplikasi tidak mengirim pesan WhatsApp secara otomatis dan tidak menjamin pelanggan meneruskan pesanan. Untuk langganan, membuka atau mengirim pesan WhatsApp tidak mengaktifkan layanan; Super Admin harus memastikan pembayaran diterima dan mencatat perpanjangan.
 
 ## Teknologi dan versi
 
@@ -102,7 +106,7 @@ npx.cmd supabase login
 npx.cmd supabase link --project-ref fnfxkmiebfzpopfldrit
 ```
 
-Migrasi awal, konfigurasi Auth, dan Edge Functions `create-order`, `admin-create-owner`, `verify-payment`, dan `record-manual-payment` telah diterapkan pada proyek produksi. Jangan menerapkan ulang migrasi awal tanpa memeriksa status migrasi dan meninjau perubahan terlebih dahulu. Docker Desktop diperlukan hanya untuk tes Supabase lokal/pgTAP.
+Kedua migrasi, konfigurasi Auth, dan Edge Functions `create-order`, `admin-create-owner`, `verify-payment`, `record-manual-payment`, serta `submit-payment` telah diterapkan pada proyek produksi. Jangan menerapkan ulang migrasi awal tanpa memeriksa status migrasi dan meninjau perubahan terlebih dahulu. Docker Desktop diperlukan hanya untuk tes Supabase lokal/pgTAP.
 
 Site URL Supabase Auth produksi adalah `https://bantu-usaha.aksha.workers.dev`; redirect aktivasi/reset untuk Worker dan localhost sudah dikonfigurasi. Jika origin production berubah, perbarui Site URL dan daftar redirect di Auth. Perbarui juga origin Edge Function melalui Supabase CLI:
 
@@ -156,9 +160,12 @@ npx.cmd supabase functions deploy create-order --project-ref ID_PROYEK_ANDA
 npx.cmd supabase functions deploy admin-create-owner --project-ref ID_PROYEK_ANDA
 npx.cmd supabase functions deploy verify-payment --project-ref ID_PROYEK_ANDA
 npx.cmd supabase functions deploy record-manual-payment --project-ref ID_PROYEK_ANDA
+npx.cmd supabase functions deploy submit-payment --project-ref ID_PROYEK_ANDA
 ```
 
 `create-order` menerima permintaan publik tetapi memvalidasi origin, isi, akses usaha, harga, dan batas laju di server/database. Fungsi sensitif lainnya memerlukan sesi terautentikasi dan memeriksa role Super Admin atau Owner. `record-manual-payment` membuat pembayaran dan mengaktifkan 30 hari dalam satu transaksi server, menolak usaha yang belum aktif, dan tidak dapat dipanggil langsung oleh Owner. Jangan mengubah pemeriksaan tersebut menjadi kepercayaan pada role dari browser.
+
+Alur pembayaran Owner yang digunakan saat ini adalah WhatsApp. `submit-payment` tersedia sebagai endpoint unggah bukti bank yang terautentikasi, tetapi tidak dipanggil oleh UI dan bukan bagian dari alur WhatsApp.
 
 ### 4. Pengaturan aplikasi awal
 
@@ -166,7 +173,8 @@ npx.cmd supabase functions deploy record-manual-payment --project-ref ID_PROYEK_
 2. Buka **Pengaturan**, lalu isi nomor WhatsApp admin dalam format internasional tanpa `+` atau spasi, serta harga paket.
 3. Buka **Tambah Usaha**. Pilih undangan email setelah SMTP diuji. Jika memilih aktivasi manual, kirim tautan hasilnya langsung kepada pemilik melalui saluran pribadi yang aman; jangan menaruhnya pada tiket publik atau log.
 4. Trial dimulai ketika Owner membuka tautan, menetapkan password, dan mengaktifkan akunnya. Jika akun diaktifkan melalui tautan manual, pemilik harus menyelesaikan aktivasi/reset password sesuai instruksi Supabase.
-5. Pastikan pelanggan dapat membuka URL `/menu/slug-usaha`, mencoba order uji, dan melihat order tersimpan sebelum tombol WhatsApp dipakai.
+5. Untuk langganan, Owner membuka chat WhatsApp, mengirim permintaan, lalu membahas QR atau instruksi pembayaran dengan Super Admin. Super Admin mencatat 30 hari aktif hanya setelah pembayaran diterima.
+6. Pastikan pelanggan dapat membuka URL `/menu/slug-usaha`, mencoba order uji, dan melihat order tersimpan sebelum tombol WhatsApp pesanan dipakai.
 
 ## Pengujian
 
@@ -187,7 +195,7 @@ npx.cmd supabase db reset
 npm.cmd run test:tenant
 ```
 
-Tes di `supabase/tests/tenant_isolation.test.sql` menggunakan dua Owner untuk memeriksa batas baca/tulis, pengubahan role, status usaha, relasi order/item, menu publik, aktivasi trial, pencatatan pembayaran manual, dan permintaan berulang yang sama. Untuk menghentikan layanan lokal setelah tes:
+Tes di `supabase/tests/tenant_isolation.test.sql` menggunakan dua Owner untuk memeriksa batas baca/tulis, pengubahan role, status usaha, relasi order/item, menu publik, aktivasi trial, produk habis, histori/idempotensi pembayaran, dan transaksi pembayaran. Suite belum dijalankan karena Docker tidak tersedia. Untuk menghentikan layanan lokal setelah tes:
 
 ```powershell
 npx.cmd supabase stop

@@ -9,6 +9,7 @@ const paymentLabels = { pending: "Menunggu verifikasi", approved: "Diterima", re
 function SubscriptionPage() {
   const { profile, supabase } = useAuth();
   const [subscription, setSubscription] = useState(null);
+  const [businessName, setBusinessName] = useState("");
   const [instructions, setInstructions] = useState(null);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,7 +20,8 @@ function SubscriptionPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    const [subscriptionResult, instructionsResult, paymentResult] = await Promise.all([
+    const [businessResult, subscriptionResult, instructionsResult, paymentResult] = await Promise.all([
+      supabase.from("businesses").select("name").eq("id", profile.business_id).single(),
       supabase.from("subscriptions")
         .select("status,trial_started_at,trial_ends_at,current_period_start,current_period_end")
         .eq("business_id", profile.business_id).single(),
@@ -28,9 +30,10 @@ function SubscriptionPage() {
         .select("id,amount,payment_method,payment_status,verification_note,verified_at,created_at,proof_path")
         .eq("business_id", profile.business_id).order("created_at", { ascending: false }).limit(20),
     ]);
-    const firstError = subscriptionResult.error || instructionsResult.error || paymentResult.error;
+    const firstError = businessResult.error || subscriptionResult.error || instructionsResult.error || paymentResult.error;
     if (firstError) setError("Informasi langganan gagal dimuat.");
     else {
+      setBusinessName(businessResult.data.name);
       setSubscription(subscriptionResult.data);
       setInstructions(instructionsResult.data);
       setPayments(paymentResult.data || []);
@@ -59,7 +62,7 @@ function SubscriptionPage() {
 
   return (
     <>
-      <div className="page-heading"><div><span className="eyebrow">PAKET USAHA</span><h1>Langganan</h1><p>Periksa masa aktif dan hubungi admin untuk pembayaran manual.</p></div></div>
+      <div className="page-heading"><div><span className="eyebrow">PAKET USAHA</span><h1>Langganan</h1><p>Periksa masa aktif dan hubungi Super Admin melalui WhatsApp.</p></div></div>
       {error && <Notice>{error}</Notice>}
       {expired && <div className="subscription-alert" role="alert"><strong>Layanan sedang terkunci.</strong><span>Data usaha dan riwayat pesanan tetap disimpan. Akses pulih setelah pembayaran disetujui.</span></div>}
       <section className="subscription-card">
@@ -76,20 +79,22 @@ function SubscriptionPage() {
       </section>
 
       <section className="content-card">
-        <h2>Pembayaran manual melalui WhatsApp</h2>
-        <p className="payment-reminder">Hubungi Super Admin untuk instruksi pembayaran. Membuka chat atau mengirim pesan tidak memperpanjang langganan. Super Admin akan mencatat pembayaran dan mengaktifkan 30 hari setelah pembayaran dikonfirmasi.</p>
+        <h2>Berlangganan melalui WhatsApp</h2>
+        <p className="payment-reminder">Klik untuk membuka chat dengan Super Admin dan menyampaikan minat berlangganan satu bulan. WhatsApp tidak mengirim pesan otomatis: periksa pesan lalu tekan Kirim. Anda dan Super Admin akan membahas QR atau instruksi pembayaran di WhatsApp. Masa aktif baru diperpanjang setelah pembayaran diterima dan dicatat oleh Super Admin.</p>
         {hasPendingPayment ? (
           <div className="pending-payment"><Clock3 size={18} /><div><strong>Pembayaran menunggu verifikasi</strong><p>Super Admin sedang memeriksa konfirmasi pembayaran yang sebelumnya dikirim.</p></div></div>
         ) : instructions?.support_whatsapp ? (
           <a
             className="button button-primary"
-            href={`https://wa.me/${instructions.support_whatsapp}?text=${encodeURIComponent("Halo Admin Bantu Usaha, saya ingin memperpanjang langganan. Mohon informasi cara pembayaran.")}`}
+            href={`https://wa.me/${instructions.support_whatsapp}?text=${encodeURIComponent(`Halo Admin Bantu Usaha, saya ${businessName} ingin berlangganan paket Bantu Usaha selama 1 bulan (${currency.format(instructions.subscription_amount)}). Mohon kirimkan QR atau instruksi pembayaran. Saya memahami langganan aktif setelah pembayaran diterima dan dicatat oleh Super Admin.`)}`}
             rel="noopener noreferrer"
             target="_blank"
           >
-            <MessageCircle size={17} />Hubungi Super Admin di WhatsApp
+            <MessageCircle size={17} />Minta informasi langganan via WhatsApp
           </a>
-        ) : <Notice>Nomor WhatsApp Super Admin belum diatur. Hubungi pengelola aplikasi.</Notice>}
+        ) : (
+          <Notice>Nomor WhatsApp Super Admin belum diatur. Hubungi pengelola aplikasi.</Notice>
+        )}
       </section>
 
       <section className="content-card">
@@ -100,7 +105,7 @@ function SubscriptionPage() {
               <article className="payment-history-row" key={payment.id}>
                 <div><strong>{currency.format(payment.amount)}</strong><small>{new Date(payment.created_at).toLocaleString("id-ID")}</small>{payment.verification_note && <p>{payment.verification_note}</p>}</div>
                 <span className={`status-pill status-${payment.payment_status}`}>{paymentLabels[payment.payment_status]}</span>
-                {!payment.proof_path && <small>Pembayaran dicatat Super Admin via WhatsApp</small>}
+                {!payment.proof_path && <small>Pembayaran dicatat langsung oleh Super Admin</small>}
                 {proofLinks[payment.id]
                   ? <a className="text-button" href={proofLinks[payment.id]} rel="noreferrer" target="_blank">Buka bukti <ExternalLink size={14} /></a>
                   : payment.proof_path && <button className="text-button" disabled={proofLoading === payment.id} onClick={() => prepareProof(payment)} type="button">{proofLoading === payment.id ? "Menyiapkan..." : "Lihat bukti"}</button>}

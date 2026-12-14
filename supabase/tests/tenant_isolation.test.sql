@@ -1,6 +1,8 @@
 begin;
 
-select plan(24);
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions, auth, storage;
+select plan(32);
 
 insert into auth.users (id, aud, role, email, created_at, updated_at)
 values
@@ -154,7 +156,28 @@ select ok(
   ),
   'Pembuatan usaha transaksional hanya tersedia untuk server'
 );
+update public.products set is_available = false
+where id = '55555555-5555-4555-8555-555555555555';
+select is(
+  public.get_public_menu('usaha-a-test')->'products'->0->>'is_available',
+  'false',
+  'Menu publik menampilkan status produk habis'
+);
 set local role service_role;
+select throws_ok(
+  $$select public.create_public_order(
+      '11111111-1111-4111-8111-111111111111',
+      'Pelanggan A',
+      '6281234567890',
+      'pickup',
+      '',
+      '[{"product_id":"55555555-5555-4555-8555-555555555555","quantity":1}]',
+      '0123456789abcdef'
+    )$$,
+  'P0001',
+  null,
+  'Server menolak pesanan untuk produk yang sudah habis'
+);
 select public.admin_create_business(
   'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
   'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
@@ -260,6 +283,79 @@ select is(
   1,
   'Riwayat verifikasi pembayaran menyimpan Super Admin dan catatannya'
 );
+
+select ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.create_payment_request(uuid,uuid,text,uuid)',
+    'EXECUTE'
+  ),
+  'Pembuatan permintaan pembayaran hanya tersedia untuk server'
+);
+update public.app_settings
+set payment_bank_name = 'Bank Uji',
+    payment_account_name = 'Bantu Usaha',
+    payment_account_number = '1234567890'
+where id = 1;
+set local role service_role;
+select public.create_payment_request(
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  '22222222-2222-4222-8222-222222222222',
+  '22222222-2222-4222-8222-222222222222/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf',
+  '99999999-9999-4999-8999-999999999998'
+);
+select is(
+  (
+    select payment_status::text || ':' || payment_method || ':' || amount::text
+      || ':' || proof_path
+    from public.payments
+    where idempotency_key = '99999999-9999-4999-8999-999999999998'
+  ),
+  'pending:bank_transfer:50000.00:22222222-2222-4222-8222-222222222222/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf',
+  'Permintaan transfer menyimpan bukti, harga server, dan status menunggu verifikasi'
+);
+select is(
+  (select status::text from public.subscriptions where business_id = '22222222-2222-4222-8222-222222222222'),
+  'trialing',
+  'Mengirim bukti transfer tidak mengaktifkan atau memperpanjang langganan'
+);
+select public.create_payment_request(
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  '22222222-2222-4222-8222-222222222222',
+  '22222222-2222-4222-8222-222222222222/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf',
+  '99999999-9999-4999-8999-999999999998'
+);
+select is(
+  (
+    select count(*)::integer from public.payments
+    where idempotency_key = '99999999-9999-4999-8999-999999999998'
+  ),
+  1,
+  'Permintaan ulang dengan kunci idempotensi yang sama tidak menggandakan pembayaran'
+);
+select throws_ok(
+  $$select public.create_payment_request(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '22222222-2222-4222-8222-222222222222',
+      '22222222-2222-4222-8222-222222222222/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png',
+      '99999999-9999-4999-8999-999999999997'
+    )$$,
+  '42501',
+  null,
+  'Owner tidak dapat mengajukan pembayaran untuk usaha tenant lain'
+);
+select throws_ok(
+  $$select public.create_payment_request(
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      '22222222-2222-4222-8222-222222222222',
+      '11111111-1111-4111-8111-111111111111/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png',
+      '99999999-9999-4999-8999-999999999996'
+    )$$,
+  '22023',
+  null,
+  'Path bukti transfer tenant lain ditolak'
+);
+reset role;
 
 select * from finish();
 rollback;

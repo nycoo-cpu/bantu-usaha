@@ -628,7 +628,10 @@ export function AdminActivityPage() {
 
 export function AdminSettingsPage() {
   const { supabase } = useAuth();
-  const [form, setForm] = useState({ support_whatsapp: "6288985482591", subscription_amount: "50000" });
+  const [form, setForm] = useState({
+    support_whatsapp: "",
+    subscription_amount: "50000",
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -676,14 +679,14 @@ export function AdminSettingsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="KONFIGURASI PLATFORM" title="Pengaturan" detail="Atur WhatsApp bantuan pembayaran dan harga paket tunggal." />
+      <PageHeading eyebrow="KONFIGURASI PLATFORM" title="Pengaturan" detail="Atur kontak WhatsApp dan harga paket tunggal." />
       {error && <Notice>{error}</Notice>}{success && <p className="success-message" role="status">{success}</p>}
       <section className="content-card">
         {loading ? <p className="loading-state">Memuat pengaturan...</p> : (
           <form className="business-form" onSubmit={save}>
             <label>Nomor WhatsApp admin<input inputMode="numeric" maxLength={15} onChange={(event) => setForm({ ...form, support_whatsapp: event.target.value })} required value={form.support_whatsapp} /></label>
             <label>Harga paket (Rp)<input inputMode="numeric" min="1000" onChange={(event) => setForm({ ...form, subscription_amount: event.target.value })} required type="number" value={form.subscription_amount} /></label>
-            <p className="field-wide helper-copy">Masukkan nomor WhatsApp format internasional tanpa tanda + atau spasi, misalnya 6281234567890. Setelah pembayaran benar-benar diterima, Super Admin mencatat verifikasi untuk mengaktifkan 30 hari.</p>
+            <p className="field-wide helper-copy">Masukkan nomor WhatsApp format internasional tanpa tanda + atau spasi, misalnya 6281234567890. Diskusi pembayaran dilakukan langsung oleh Owner dan Super Admin di WhatsApp. Catat perpanjangan hanya setelah pembayaran diterima.</p>
             <button className="button button-primary field-wide" disabled={saving} type="submit">{saving ? "Menyimpan..." : "Simpan pengaturan"}</button>
           </form>
         )}
