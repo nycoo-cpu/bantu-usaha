@@ -1,0 +1,47 @@
+project_id = "bantu-usaha"
+
+[api]
+enabled = true
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+major_version = 15
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/activate", "https://YOUR_CLOUDFLARE_PAGES_DOMAIN/activate", "http://localhost:5173/reset-password", "https://YOUR_CLOUDFLARE_PAGES_DOMAIN/reset-password"]
+enable_signup = false
+
+[auth.email]
+double_confirm_changes = true
+enable_confirmations = true
+
+[functions.create-order]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/create-order/index.js"
+
+[functions.admin-create-owner]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/admin-create-owner/index.js"
+
+[functions.verify-payment]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/verify-payment/index.js"
+
+[functions.record-manual-payment]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/record-manual-payment/index.js"
