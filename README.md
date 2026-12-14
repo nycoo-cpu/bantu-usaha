@@ -11,8 +11,8 @@ Source code mencakup antarmuka React, migrasi Supabase, kebijakan Row Level Secu
 **Status deployment yang telah diverifikasi (14 Desember 2026):**
 
 - Frontend tersedia di `https://bantu-usaha.aksha.workers.dev` dan merespons HTTP 200.
-- Repository GitHub `https://github.com/nycoo-cpu/bantu-usaha` terhubung ke Workers Builds pada branch `main`. Perubahan terbaru dalam folder kerja ini belum masuk ke GitHub karena Git CLI tidak tersedia.
-- Versi Worker `77dda1eb-a48d-41ba-8d73-fe070036a722` baru saja diterbitkan langsung dengan Wrangler dari source lokal. Push GitHub berikutnya dapat mengganti Worker dengan isi branch `main` yang saat ini lebih lama.
+- Source terbaru telah di-push ke branch `main` repository GitHub `https://github.com/nycoo-cpu/bantu-usaha` pada commit `8224b14`.
+- Worker versi `77dda1eb-a48d-41ba-8d73-fe070036a722` diterbitkan langsung dengan Wrangler dari source yang sama. Setelah push, belum terlihat deployment baru yang dipicu Workers Builds; versi live sudah menyajikan bundle dari build tersebut.
 - Proyek Supabase Free `fnfxkmiebfzpopfldrit` (Singapore, PostgreSQL 17) memiliki dua migrasi tercatat dan lima Edge Functions aktif.
 - Supabase Auth produksi memakai URL Worker tersebut dan pendaftaran publik dinonaktifkan. Secret Edge Function yang diperlukan sudah dikonfigurasi di Supabase.
 - SMTP belum dikonfigurasi. Untuk alur aktivasi manual yang dipilih, SMTP bukan prasyarat.
@@ -32,7 +32,7 @@ Jangan menerima pembayaran atau data pelanggan sungguhan sebelum menyelesaikan k
 - Build menghasilkan chunk utama sekitar 485 kB (di bawah ambang peringatan Vite 500 kB) setelah pemisahan route.
 - Suite `tenant_isolation.test.sql` berisi 32 assertion, tetapi belum dijalankan; Docker tidak tersedia pada mesin ini. Pemeriksaan lint database remote juga tertahan karena kredensial password koneksi PostgreSQL tidak tersedia.
 - Smoke test browser tanpa konfigurasi Supabase: landing page, login, halaman dashboard yang terkunci, dan menu publik tanpa konfigurasi menampilkan status yang sesuai; viewport mobile 360 px tidak mengalami scroll horizontal.
-- `git diff --check` belum dapat dijalankan karena Git CLI tidak tersedia pada mesin ini; pemeriksaan whitespace langsung pada berkas yang disentuh lulus.
+- `git diff --check` dan pemeriksaan whitespace berkas yang disentuh lulus; perubahan sudah di-commit dan di-push ke GitHub.
 - `npm.cmd run test:tenant` belum dapat tersambung ke database Supabase lokal (`127.0.0.1:54322`, koneksi ditolak) karena Docker/Supabase lokal tidak berjalan pada mesin ini. Jalankan langkah pengujian pgTAP di bawah setelah Docker tersedia.
 
 ## Fitur yang tersedia dalam source code
