@@ -15,7 +15,7 @@ Source code mencakup antarmuka React, migrasi Supabase, kebijakan Row Level Secu
 - Proyek Supabase Free `fnfxkmiebfzpopfldrit` (Singapore, PostgreSQL 17) telah dibuat; migrasi awal dan empat Edge Functions telah di-deploy.
 - Supabase Auth produksi memakai URL Worker tersebut dan pendaftaran publik dinonaktifkan. Secret Edge Function yang diperlukan sudah dikonfigurasi di Supabase.
 - SMTP belum dikonfigurasi. Untuk alur aktivasi manual yang dipilih, SMTP bukan prasyarat.
-- Workers Builds kini tersambung ke repo tersebut, branch `main`, dan Worker `bantu-usaha`. Build pertama masih menunggu push commit ke GitHub; deployment otomatis belum dianggap teruji sampai build selesai.
+- Workers Builds tersambung ke repo tersebut, branch `main`, dan Worker `bantu-usaha`. Build otomatis untuk commit `0da5432` berhasil dan versi `4b976757` berstatus 100% siap.
 
 **Belum siap menerima data atau pembayaran produksi.** Pengujian isolasi tenant pgTAP belum dijalankan (Docker tidak tersedia pada mesin saat setup), dan alur produksi lengkap untuk aktivasi Owner, upload, order, pembayaran, cron, serta reset password belum diverifikasi end-to-end. Akun Super Admin pertama juga harus dibuat melalui Supabase Dashboard. Jangan menyatakan sistem siap produksi sampai pemeriksaan ini lulus.
 
@@ -224,7 +224,7 @@ VITE_SUPABASE_URL=https://fnfxkmiebfzpopfldrit.supabase.co
 VITE_SUPABASE_ANON_KEY=<ambil dari Supabase Project Settings → API Keys>
 ```
 
-Build variables hanya tersedia di proses build. Jangan menambahkan service-role key, secret rate-limit, password database, SMTP, atau kredensial privat ke Cloudflare. Koneksi sudah disimpan; push ke branch `main` akan memicu build. Build pertama belum diverifikasi karena push GitHub masih menunggu autentikasi lokal. Setelah push berhasil, periksa riwayat build di tab **Deployments** dan pastikan `bantu-usaha.aksha.workers.dev` tetap merespons.
+Build variables hanya tersedia di proses build. Jangan menambahkan service-role key, secret rate-limit, password database, SMTP, atau kredensial privat ke Cloudflare. Push ke branch `main` memicu build; build pertama sudah diuji pada commit `0da5432` dan deployment versi `4b976757` berhasil 100%. Verifikasi URL publik serta rute SPA `/login` dan `/menu/demo` memberi HTTP 200.
 
 ### Deploy manual dari Windows
 
