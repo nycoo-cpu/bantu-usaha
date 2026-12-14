@@ -6,9 +6,18 @@ BANTU USAHA adalah aplikasi web untuk pemilik warung, kedai, kafe, restoran, dan
 
 ## Status dan batasan
 
-Source code mencakup antarmuka React, migrasi Supabase, kebijakan Row Level Security (RLS), Edge Functions, dan konfigurasi static hosting Cloudflare Workers Static Assets. Build frontend dan beberapa skenario database sudah diperiksa secara lokal.
+Source code mencakup antarmuka React, migrasi Supabase, kebijakan Row Level Security (RLS), Edge Functions, dan konfigurasi Cloudflare Workers Static Assets.
 
-**Aplikasi belum dinyatakan siap produksi.** Belum ada proyek Supabase, nomor WhatsApp yang diverifikasi, domain Cloudflare, atau kredensial deployment yang dikonfigurasi untuk instalasi ini. Edge Functions belum diuji pada runtime Supabase jarak jauh; aktivasi Owner, penyimpanan, jadwal `pg_cron`, dan transaksi nyata juga perlu diverifikasi setelah proyek Supabase disiapkan. SMTP tidak diperlukan untuk alur aktivasi manual yang dipilih.
+**Status deployment yang telah diverifikasi (14 Desember 2026):**
+
+- Frontend tersedia di `https://bantu-usaha.aksha.workers.dev` dan merespons HTTP 200.
+- Source telah di-push ke repository GitHub `https://github.com/nycoo-cpu/bantu-usaha` pada branch `main`.
+- Proyek Supabase Free `fnfxkmiebfzpopfldrit` (Singapore, PostgreSQL 17) telah dibuat; migrasi awal dan empat Edge Functions telah di-deploy.
+- Supabase Auth produksi memakai URL Worker tersebut dan pendaftaran publik dinonaktifkan. Secret Edge Function yang diperlukan sudah dikonfigurasi di Supabase.
+- SMTP belum dikonfigurasi. Untuk alur aktivasi manual yang dipilih, SMTP bukan prasyarat.
+- **Workers Builds/GitHub auto-deploy belum dikonfirmasi tersambung.** Deploy Worker saat ini berhasil dilakukan secara manual. Ikuti bagian Cloudflare di bawah untuk menghubungkan build otomatis.
+
+**Belum siap menerima data atau pembayaran produksi.** Pengujian isolasi tenant pgTAP belum dijalankan (Docker tidak tersedia pada mesin saat setup), dan alur produksi lengkap untuk aktivasi Owner, upload, order, pembayaran, cron, serta reset password belum diverifikasi end-to-end. Akun Super Admin pertama juga harus dibuat melalui Supabase Dashboard. Jangan menyatakan sistem siap produksi sampai pemeriksaan ini lulus.
 
 Jangan menerima pembayaran atau data pelanggan sungguhan sebelum menyelesaikan konfigurasi, menjalankan pengujian pada proyek milik Anda, dan memeriksa log serta kuota layanan.
 
@@ -49,7 +58,7 @@ Versi dependensi dipatok di `package.json`:
 | qrcode.react | 4.2.0 |
 | @vitejs/plugin-react | 4.7.0 |
 | Wrangler CLI | 4.173.1 |
-| PostgreSQL lokal Supabase | major version 15 |
+| PostgreSQL proyek Supabase | major version 17 |
 
 Gunakan Node.js 22.19 atau lebih baru dan npm (versi ini dibutuhkan Wrangler yang dipatok untuk deploy CLI). Docker Desktop diperlukan hanya untuk menjalankan Supabase lokal dan pengujian pgTAP. Aplikasi yang di-host tidak memerlukan server Node.js yang berjalan terus-menerus.
 
@@ -82,32 +91,26 @@ npm.cmd run preview
 
 ## Menyiapkan proyek Supabase
 
-### 1. Buat proyek dan sambungkan CLI
+### 1. Proyek Supabase yang sudah terpasang
 
-1. Buat proyek PostgreSQL di Supabase dan simpan password database dengan aman.
-2. Pasang serta jalankan Docker Desktop bila ingin menjalankan pengujian lokal.
-3. Dari terminal pada folder proyek, login dan hubungkan proyek:
+Proyek produksi sudah dibuat di Supabase Free dengan ref `fnfxkmiebfzpopfldrit`, region Singapore, dan PostgreSQL 17. Jangan membuat proyek kedua untuk mengikuti panduan ini. Gunakan project URL di `.env.local` dan ambil publishable/anon key dari **Project Settings → API Keys**.
 
-   ```powershell
-   npx.cmd supabase login
-   npx.cmd supabase link --project-ref ID_PROYEK_ANDA
-   ```
+Untuk mengelola proyek dari terminal:
 
-4. Terapkan migrasi:
+```powershell
+npx.cmd supabase login
+npx.cmd supabase link --project-ref fnfxkmiebfzpopfldrit
+```
 
-   ```powershell
-   npx.cmd supabase db push
-   ```
+Migrasi awal, konfigurasi Auth, dan Edge Functions `create-order`, `admin-create-owner`, `verify-payment`, dan `record-manual-payment` telah diterapkan pada proyek produksi. Jangan menerapkan ulang migrasi awal tanpa memeriksa status migrasi dan meninjau perubahan terlebih dahulu. Docker Desktop diperlukan hanya untuk tes Supabase lokal/pgTAP.
 
-   Migrasi berada di `supabase/migrations/20261214010000_initial_schema.sql`. Migrasi membuat tabel, indeks, constraints, RLS, bucket Storage, fungsi transaksi, dan menjadwalkan `process_subscription_events()` setiap 15 menit menggunakan `pg_cron`. Migrasi membutuhkan dukungan/izin ekstensi `pg_cron`; jika gagal, jangan menganggap penjadwalan aktif. Periksa log migrasi dan halaman **Database → Extensions** di Supabase.
+Site URL Supabase Auth produksi adalah `https://bantu-usaha.aksha.workers.dev`; redirect aktivasi/reset untuk Worker dan localhost sudah dikonfigurasi. Jika origin production berubah, perbarui Site URL dan daftar redirect di Auth. Perbarui juga origin Edge Function melalui Supabase CLI:
 
-5. Di **Authentication → URL Configuration**, set **Site URL** ke alamat frontend dan tambahkan redirect berikut ke daftar yang diizinkan:
-   - `http://localhost:5173/activate`
-   - `http://localhost:5173/reset-password`
-   - `https://DOMAIN_PAGES_ANDA/activate`
-   - `https://DOMAIN_PAGES_ANDA/reset-password`
+```powershell
+npx.cmd supabase secrets set "APP_ORIGIN=http://localhost:5173,https://bantu-usaha.aksha.workers.dev" "SITE_URL=https://bantu-usaha.aksha.workers.dev"
+```
 
-   Nilai production juga harus diperbarui pada `supabase/config.toml` sebelum menjalankan `supabase config push` (jika digunakan). Jangan mendorong placeholder `YOUR_CLOUDFLARE_PAGES_DOMAIN`.
+Secret `ORDER_RATE_LIMIT_SECRET` telah dibuat langsung di Supabase. Jangan menaruh secret tersebut, password database, SMTP, atau service-role key di repository, `.env.local`, maupun Cloudflare build variables. Pendaftaran publik dinonaktifkan.
 
 ### 2. Buat Super Admin pertama
 
@@ -208,20 +211,20 @@ Simulasi PostgreSQL lokal yang pernah dilakukan bukan pengganti tes pgTAP terhad
 
 Untuk pilihan Git Anda, proyek ini menggunakan Workers Builds dan Workers Static Assets—jalur yang saat ini direkomendasikan Cloudflare untuk aplikasi Git baru. Aplikasi frontend hanya file statis React/Vite; database, Auth, Storage, SMTP, dan Edge Functions tetap di Supabase. Tidak ada server Node yang harus hidup di laptop dan tidak ada Worker API khusus yang berjalan pada setiap request asset.
 
-`wrangler.jsonc` menetapkan nama awal Worker `bantu-usaha`, folder output `dist`, dan fallback SPA agar URL seperti `/menu/slug` bekerja saat dimuat langsung. File `public/_headers` dan `public/_redirects` ikut diproses oleh Static Assets. Ubah `name` pada `wrangler.jsonc` bila nama itu sudah dipakai akun Anda.
+`wrangler.jsonc` menetapkan nama awal Worker `bantu-usaha`, folder output `dist`, dan fallback SPA agar URL seperti `/menu/slug` bekerja saat dimuat langsung. File `public/_headers` diproses oleh Static Assets; fallback ditangani oleh `not_found_handling: "single-page-application"` tanpa aturan redirect tambahan. Ubah `name` pada `wrangler.jsonc` bila nama itu sudah dipakai akun Anda.
 
-### Git integration otomatis
+### Workers Builds melalui GitHub
 
-1. Buat repositori **private** GitHub milik Anda dan push branch `main` terlebih dahulu. Folder source ini belum tersambung ke GitHub; jangan commit `.env.local` atau secret.
-2. Dari Cloudflare Dashboard, buka **Workers & Pages → Create application → Workers Builds** dan hubungkan akun GitHub Anda.
-3. Pilih repository dan branch production `main`.
-4. Atur build:
-   - Root directory: root repository
-   - Build command: `npm run build`
-   - Deploy command: `npx wrangler deploy`
-   - Preview command (opsional): `npx wrangler versions upload`
-5. Tambahkan hanya `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` sebagai build variables. Jangan tambahkan `SUPABASE_SERVICE_ROLE_KEY`, password SMTP, atau `ORDER_RATE_LIMIT_SECRET` ke Cloudflare.
-6. Tunggu build production selesai. Hostname awal mengikuti nama Worker (umumnya `bantu-usaha.<subdomain>.workers.dev`).
+Repository production adalah `https://github.com/nycoo-cpu/bantu-usaha`, branch `main`. Worker yang sudah aktif bernama `bantu-usaha` dan URL-nya `https://bantu-usaha.aksha.workers.dev`. Untuk menghubungkan repo ke Worker yang sudah aktif, buka Worker di Cloudflare Dashboard, pilih **Settings → Builds → Connect**, lalu pilih akun `nycoo-cpu`, repo `bantu-usaha`, dan branch `main`. Jangan membuat Worker kedua atau mengganti nama Worker.
+
+Gunakan build command `npm run build`, deploy command `npx wrangler deploy`, dan root directory root repository. Tambahkan build variables:
+
+```text
+VITE_SUPABASE_URL=https://fnfxkmiebfzpopfldrit.supabase.co
+VITE_SUPABASE_ANON_KEY=<ambil dari Supabase Project Settings → API Keys>
+```
+
+Build variables hanya tersedia di proses build. Jangan menambahkan service-role key, secret rate-limit, password database, SMTP, atau kredensial privat ke Cloudflare. Setelah koneksi disimpan, push ke branch `main` harus memicu Workers Builds. Periksa riwayat build di tab **Deployments** dan pastikan `bantu-usaha.aksha.workers.dev` tetap merespons.
 
 ### Deploy manual dari Windows
 
@@ -232,7 +235,7 @@ npx.cmd wrangler login
 npm.cmd run deploy:worker
 ```
 
-Perintah ini membangun `dist` dan mengirim aset Worker ke akun yang terautentikasi. Untuk workflow Git yang Anda pilih, Cloudflare menjalankan build/deploy otomatis; jangan menjalankan deploy manual jika tidak bermaksud membuat rilis baru.
+Perintah ini membangun `dist` dan mengirim aset Worker ke akun yang terautentikasi. Setelah Workers Builds tersambung, push ke branch `main` menjadi cara deployment normal; deploy manual hanya untuk rilis yang memang dimaksudkan.
 
 ### Domain, environment, dan verifikasi
 
@@ -267,7 +270,6 @@ supabase/
   tests/            Pengujian pgTAP isolasi tenant
 public/
   _headers          Header keamanan Cloudflare Static Assets
-  _redirects        Redirect/fallback untuk Cloudflare Static Assets
 wrangler.jsonc      Konfigurasi Workers Static Assets
 .env.example        Template konfigurasi tanpa kredensial nyata
 ```
