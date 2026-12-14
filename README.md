@@ -12,7 +12,7 @@ Source code mencakup antarmuka React, migrasi Supabase, kebijakan Row Level Secu
 
 - Frontend tersedia di `https://bantu-usaha.aksha.workers.dev` dan merespons HTTP 200.
 - Source terbaru telah di-push ke branch `main` repository GitHub `https://github.com/nycoo-cpu/bantu-usaha` pada commit `8224b14`.
-- Worker versi `77dda1eb-a48d-41ba-8d73-fe070036a722` diterbitkan langsung dengan Wrangler dari source yang sama. Setelah push, belum terlihat deployment baru yang dipicu Workers Builds; versi live sudah menyajikan bundle dari build tersebut.
+- Workers Builds terhubung ke branch `main` dan deployment otomatis setelah push berhasil. Bundle live memuat URL proyek Supabase dan publishable key yang dikonfigurasi, tanpa nilai placeholder.
 - Proyek Supabase Free `fnfxkmiebfzpopfldrit` (Singapore, PostgreSQL 17) memiliki dua migrasi tercatat dan lima Edge Functions aktif.
 - Supabase Auth produksi memakai URL Worker tersebut dan pendaftaran publik dinonaktifkan. Secret Edge Function yang diperlukan sudah dikonfigurasi di Supabase.
 - SMTP belum dikonfigurasi. Untuk alur aktivasi manual yang dipilih, SMTP bukan prasyarat.
@@ -31,7 +31,7 @@ Jangan menerima pembayaran atau data pelanggan sungguhan sebelum menyelesaikan k
 - `npx.cmd supabase config validate`: konfigurasi valid.
 - Build menghasilkan chunk utama sekitar 485 kB (di bawah ambang peringatan Vite 500 kB) setelah pemisahan route.
 - Suite `tenant_isolation.test.sql` berisi 32 assertion, tetapi belum dijalankan; Docker tidak tersedia pada mesin ini. Pemeriksaan lint database remote juga tertahan karena kredensial password koneksi PostgreSQL tidak tersedia.
-- Smoke test browser tanpa konfigurasi Supabase: landing page, login, halaman dashboard yang terkunci, dan menu publik tanpa konfigurasi menampilkan status yang sesuai; viewport mobile 360 px tidak mengalami scroll horizontal.
+- Smoke test produksi: `/`, `/login`, dan `/menu/demo` merespons HTTP 200; heading halaman tampil dan viewport mobile 360 px tidak mengalami scroll horizontal. `/menu/demo` menampilkan fallback yang benar karena slug tersebut bukan usaha terdaftar.
 - `git diff --check` dan pemeriksaan whitespace berkas yang disentuh lulus; perubahan sudah di-commit dan di-push ke GitHub.
 - `npm.cmd run test:tenant` belum dapat tersambung ke database Supabase lokal (`127.0.0.1:54322`, koneksi ditolak) karena Docker/Supabase lokal tidak berjalan pada mesin ini. Jalankan langkah pengujian pgTAP di bawah setelah Docker tersedia.
 
