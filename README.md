@@ -15,7 +15,7 @@ Source code mencakup antarmuka React, migrasi Supabase, kebijakan Row Level Secu
 - Proyek Supabase Free `fnfxkmiebfzpopfldrit` (Singapore, PostgreSQL 17) telah dibuat; migrasi awal dan empat Edge Functions telah di-deploy.
 - Supabase Auth produksi memakai URL Worker tersebut dan pendaftaran publik dinonaktifkan. Secret Edge Function yang diperlukan sudah dikonfigurasi di Supabase.
 - SMTP belum dikonfigurasi. Untuk alur aktivasi manual yang dipilih, SMTP bukan prasyarat.
-- **Workers Builds/GitHub auto-deploy belum dikonfirmasi tersambung.** Deploy Worker saat ini berhasil dilakukan secara manual. Ikuti bagian Cloudflare di bawah untuk menghubungkan build otomatis.
+- Workers Builds kini tersambung ke repo tersebut, branch `main`, dan Worker `bantu-usaha`. Build pertama masih menunggu push commit ke GitHub; deployment otomatis belum dianggap teruji sampai build selesai.
 
 **Belum siap menerima data atau pembayaran produksi.** Pengujian isolasi tenant pgTAP belum dijalankan (Docker tidak tersedia pada mesin saat setup), dan alur produksi lengkap untuk aktivasi Owner, upload, order, pembayaran, cron, serta reset password belum diverifikasi end-to-end. Akun Super Admin pertama juga harus dibuat melalui Supabase Dashboard. Jangan menyatakan sistem siap produksi sampai pemeriksaan ini lulus.
 
@@ -215,16 +215,16 @@ Untuk pilihan Git Anda, proyek ini menggunakan Workers Builds dan Workers Static
 
 ### Workers Builds melalui GitHub
 
-Repository production adalah `https://github.com/nycoo-cpu/bantu-usaha`, branch `main`. Worker yang sudah aktif bernama `bantu-usaha` dan URL-nya `https://bantu-usaha.aksha.workers.dev`. Untuk menghubungkan repo ke Worker yang sudah aktif, buka Worker di Cloudflare Dashboard, pilih **Settings → Builds → Connect**, lalu pilih akun `nycoo-cpu`, repo `bantu-usaha`, dan branch `main`. Jangan membuat Worker kedua atau mengganti nama Worker.
+Repository production `https://github.com/nycoo-cpu/bantu-usaha` tersambung ke Worker yang sudah aktif bernama `bantu-usaha`, pada branch `main`. URL publik tetap `https://bantu-usaha.aksha.workers.dev`; Worker kedua tidak dibuat.
 
-Gunakan build command `npm run build`, deploy command `npx wrangler deploy`, dan root directory root repository. Tambahkan build variables:
+Workers Builds menggunakan root directory `/`, build command `npm run build`, dan deploy command `npx wrangler deploy`. Build variables yang sudah dikonfigurasi:
 
 ```text
 VITE_SUPABASE_URL=https://fnfxkmiebfzpopfldrit.supabase.co
 VITE_SUPABASE_ANON_KEY=<ambil dari Supabase Project Settings → API Keys>
 ```
 
-Build variables hanya tersedia di proses build. Jangan menambahkan service-role key, secret rate-limit, password database, SMTP, atau kredensial privat ke Cloudflare. Setelah koneksi disimpan, push ke branch `main` harus memicu Workers Builds. Periksa riwayat build di tab **Deployments** dan pastikan `bantu-usaha.aksha.workers.dev` tetap merespons.
+Build variables hanya tersedia di proses build. Jangan menambahkan service-role key, secret rate-limit, password database, SMTP, atau kredensial privat ke Cloudflare. Koneksi sudah disimpan; push ke branch `main` akan memicu build. Build pertama belum diverifikasi karena push GitHub masih menunggu autentikasi lokal. Setelah push berhasil, periksa riwayat build di tab **Deployments** dan pastikan `bantu-usaha.aksha.workers.dev` tetap merespons.
 
 ### Deploy manual dari Windows
 
