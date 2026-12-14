@@ -26,6 +26,7 @@ Jangan menerima pembayaran atau data pelanggan sungguhan sebelum menyelesaikan k
 
 - `npm.cmd run build`: lulus.
 - `npm.cmd audit --audit-level=moderate`: 0 kerentanan.
+- `npm.cmd run test:activation`: 3 pengujian pengalihan Super Admin/Owner lulus.
 - `npm.cmd run test:payment-proof`: 2 pengujian validasi file lulus.
 - `node --check` untuk semua Edge Functions: lulus.
 - `npx.cmd supabase config validate`: konfigurasi valid.
@@ -182,6 +183,8 @@ Alur pembayaran Owner yang digunakan saat ini adalah WhatsApp. `submit-payment` 
 
 ```powershell
 npm.cmd run build
+npm.cmd run test:activation
+npm.cmd run test:payment-proof
 Get-ChildItem .\supabase\functions -Filter *.js -Recurse | ForEach-Object { node --check $_.FullName }
 ```
 

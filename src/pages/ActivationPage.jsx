@@ -4,6 +4,7 @@ import { ArrowLeft, KeyRound } from "lucide-react";
 import Brand from "../components/Brand.jsx";
 import Notice from "../components/Notice.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { getActivationDestination } from "../utils/activation.js";
 
 function ActivationPage() {
   const { configured, supabase, reloadProfile } = useAuth();
@@ -74,12 +75,13 @@ function ActivationPage() {
       return;
     }
     const activatedProfile = await reloadProfile(sessionData.session);
-    if (!activatedProfile || activatedProfile.role !== "owner") {
+    const destination = getActivationDestination(activatedProfile);
+    if (!destination) {
       setMessage("Password tersimpan, tetapi profil usaha belum siap. Hubungi Super Admin.");
       setLoading(false);
       return;
     }
-    navigate("/dashboard", { replace: true });
+    navigate(destination, { replace: true });
   }
 
   return (
